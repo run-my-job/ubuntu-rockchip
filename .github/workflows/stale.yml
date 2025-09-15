@@ -1,4 +1,3 @@
----
 name: Close inactive issues
 run-name: Close inactive issues
 'on':
@@ -7,7 +6,7 @@ run-name: Close inactive issues
 
 jobs:
   close-issues:
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     permissions:
       issues: write
       pull-requests: write

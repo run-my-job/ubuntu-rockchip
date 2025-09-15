@@ -1,21 +1,21 @@
 name: Next
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: null
 
 run-name: Next
 
 jobs:
   rootfs:
-    runs-on: ubuntu-latest
-    name: Build rootfs 
+    runs-on: puzl-ubuntu-latest
+    name: Build rootfs
     strategy:
-        matrix:
-          flavor:
-            - desktop
-            - server
-          suite:
-            - oracular
+      matrix:
+        flavor:
+          - desktop
+          - server
+        suite:
+          - oracular
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -47,22 +47,27 @@ jobs:
 
       - name: Build
         shell: bash
-        run: sudo ./build.sh --suite=${{ matrix.suite }} --flavor=${{ matrix.flavor }} --rootfs-only
+        run: sudo ./build.sh --suite=${{ matrix.suite }} --flavor=${{ 
+          matrix.flavor }} --rootfs-only
 
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-            name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
-            path: ./build/ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' }}-preinstalled-${{ matrix.flavor }}-arm64.rootfs.tar.xz
-            if-no-files-found: error
+          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite ==
+            'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' 
+            }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
+          path: ./build/ubuntu-${{ matrix.suite == 'jammy' && '22.04' || 
+            matrix.suite == 'noble' && '24.04' || matrix.suite == 'oracular' && 
+            '24.10' }}-preinstalled-${{ matrix.flavor }}-arm64.rootfs.tar.xz
+          if-no-files-found: error
 
   kernel:
-    runs-on: ubuntu-latest
-    name: Build kernel 
+    runs-on: puzl-ubuntu-latest
+    name: Build kernel
     strategy:
-        matrix:
-          suite:
-            - oracular
+      matrix:
+        suite:
+          - oracular
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -99,11 +104,13 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-            name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || matrix.suite == 'noble' && '6.1' || matrix.suite == 'oracular' && '6.11' }}
-            path: ./build/linux-*.deb
-            if-no-files-found: error
+          name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || 
+            matrix.suite == 'noble' && '6.1' || matrix.suite == 'oracular' && 
+            '6.11' }}
+          path: ./build/linux-*.deb
+          if-no-files-found: error
   prep:
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     needs: [rootfs, kernel]
     name: Set matrix
     outputs:
@@ -115,29 +122,29 @@ jobs:
       - name: Parse boards and create matrix
         id: set-matrix
         run: |
-            matrix=""
-            for file in config/boards/*; do
-                COMPATIBLE_SUITES=()
-                COMPATIBLE_FLAVORS=()
-                # shellcheck disable=SC1090
-                source "${file}"
-                for suite in "${COMPATIBLE_SUITES[@]}"; do
-                    if [ "${suite}" == "oracular" ]; then
-                        for flavor in "${COMPATIBLE_FLAVORS[@]}"; do
-                            matrix+="{\"board\":\"$(basename "${file%.sh}")\",\"suite\":\"${suite}\",\"flavor\":\"${flavor}\"},"
-                        done
-                    fi
-                done
-            done
-            echo "matrix={\"include\":[${matrix::-1}]}" >> $GITHUB_OUTPUT
+          matrix=""
+          for file in config/boards/*; do
+              COMPATIBLE_SUITES=()
+              COMPATIBLE_FLAVORS=()
+              # shellcheck disable=SC1090
+              source "${file}"
+              for suite in "${COMPATIBLE_SUITES[@]}"; do
+                  if [ "${suite}" == "oracular" ]; then
+                      for flavor in "${COMPATIBLE_FLAVORS[@]}"; do
+                          matrix+="{\"board\":\"$(basename "${file%.sh}")\",\"suite\":\"${suite}\",\"flavor\":\"${flavor}\"},"
+                      done
+                  fi
+              done
+          done
+          echo "matrix={\"include\":[${matrix::-1}]}" >> $GITHUB_OUTPUT
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     needs: [prep]
-    name: Build image 
+    name: Build image
 
     strategy:
-        matrix: ${{fromJson(needs.prep.outputs.matrix)}}
+      matrix: ${{fromJson(needs.prep.outputs.matrix)}}
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -170,24 +177,32 @@ jobs:
       - name: Checkout rootfs
         uses: actions/download-artifact@v4.1.2
         with:
-            name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
-            path: ./build/
+          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite ==
+            'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' 
+            }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
+          path: ./build/
 
       - name: Checkout kernel
         uses: actions/download-artifact@v4.1.2
         with:
-            name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || matrix.suite == 'noble' && '6.1' || matrix.suite == 'oracular' && '6.11' }}
-            path: ./build/
+          name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || 
+            matrix.suite == 'noble' && '6.1' || matrix.suite == 'oracular' && 
+            '6.11' }}
+          path: ./build/
 
       - name: Build
         shell: bash
-        run: sudo ./build.sh --board=${{ matrix.board }} --suite=${{ matrix.suite }} --flavor=${{ matrix.flavor }}
+        run: sudo ./build.sh --board=${{ matrix.board }} --suite=${{ 
+          matrix.suite }} --flavor=${{ matrix.flavor }}
 
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' }}-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}
-          path: ./images/ubuntu-*-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}.*
+          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite ==
+            'noble' && '24.04' || matrix.suite == 'oracular' && '24.10' 
+            }}-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}
+          path: ./images/ubuntu-*-preinstalled-${{ matrix.flavor }}-arm64-${{ 
+            matrix.board }}.*
           if-no-files-found: error
 
       - name: Clean cache

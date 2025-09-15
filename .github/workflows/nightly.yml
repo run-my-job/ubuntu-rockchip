@@ -7,7 +7,7 @@ on:
 jobs:
 
   config:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     name: Create martrix
     outputs:
       build_matrix: ${{ steps.build.outputs.build_matrix }}
@@ -19,37 +19,37 @@ jobs:
       - name: Create build matrix
         id: build
         run: |
-            build_matrix=""
-            for file in config/boards/*; do
-                COMPATIBLE_SUITES=()
-                COMPATIBLE_FLAVORS=()
-                # shellcheck disable=SC1090
-                source "${file}"
-                for suite in "${COMPATIBLE_SUITES[@]}"; do
-                    for flavor in "${COMPATIBLE_FLAVORS[@]}"; do
-                    build_matrix+="{\"board\":\"$(basename "${file%.sh}")\",\"suite\":\"${suite}\",\"flavor\":\"${flavor}\"},"
-                    done
-                done
-            done
-            echo "build_matrix={\"include\":[${build_matrix::-1}]}" >> $GITHUB_OUTPUT
+          build_matrix=""
+          for file in config/boards/*; do
+              COMPATIBLE_SUITES=()
+              COMPATIBLE_FLAVORS=()
+              # shellcheck disable=SC1090
+              source "${file}"
+              for suite in "${COMPATIBLE_SUITES[@]}"; do
+                  for flavor in "${COMPATIBLE_FLAVORS[@]}"; do
+                  build_matrix+="{\"board\":\"$(basename "${file%.sh}")\",\"suite\":\"${suite}\",\"flavor\":\"${flavor}\"},"
+                  done
+              done
+          done
+          echo "build_matrix={\"include\":[${build_matrix::-1}]}" >> $GITHUB_OUTPUT
 
       - name: Create rootfs matrix
         id: rootfs
         run: |
-            rootfs_matrix=""
-            for suite in config/suites/*; do
-                for flavor in config/flavors/*; do
-                    rootfs_matrix+="{\"suite\":\"$(basename "${suite%.sh}")\",\"flavor\":\"$(basename "${flavor%.sh}")\"},"
-                done
-            done
-            echo "rootfs_matrix={\"include\":[${rootfs_matrix::-1}]}" >> $GITHUB_OUTPUT
+          rootfs_matrix=""
+          for suite in config/suites/*; do
+              for flavor in config/flavors/*; do
+                  rootfs_matrix+="{\"suite\":\"$(basename "${suite%.sh}")\",\"flavor\":\"$(basename "${flavor%.sh}")\"},"
+              done
+          done
+          echo "rootfs_matrix={\"include\":[${rootfs_matrix::-1}]}" >> $GITHUB_OUTPUT
 
   rootfs:
-    runs-on: ubuntu-22.04
-    name: Build rootfs 
+    runs-on: puzl-ubuntu-22.04
+    name: Build rootfs
     needs: [config]
     strategy:
-        matrix: ${{ fromJson(needs.config.outputs.rootfs_matrix) }}
+      matrix: ${{ fromJson(needs.config.outputs.rootfs_matrix) }}
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -83,21 +83,24 @@ jobs:
 
       - name: Build
         shell: bash
-        run: sudo ./build.sh --suite=${{ matrix.suite }} --flavor=${{ matrix.flavor }} --rootfs-only --launchpad
+        run: sudo ./build.sh --suite=${{ matrix.suite }} --flavor=${{ 
+          matrix.flavor }} --rootfs-only --launchpad
 
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-            name: ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
-            path: ./build/ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ matrix.flavor }}-arm64.rootfs.tar.xz
-            if-no-files-found: error
+          name: ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ 
+            matrix.flavor }}-arm64-rootfs
+          path: ./build/ubuntu-${{ steps.vars.outputs.suite_version 
+            }}-preinstalled-${{ matrix.flavor }}-arm64.rootfs.tar.xz
+          if-no-files-found: error
 
   build:
-    runs-on: ubuntu-22.04
+    runs-on: puzl-ubuntu-22.04
     needs: [rootfs, config]
-    name: Build image 
+    name: Build image
     strategy:
-        matrix: ${{ fromJson(needs.config.outputs.build_matrix) }}
+      matrix: ${{ fromJson(needs.config.outputs.build_matrix) }}
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -121,8 +124,9 @@ jobs:
       - name: Checkout rootfs
         uses: actions/download-artifact@v4.1.2
         with:
-            name: ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
-            path: ./build/
+          name: ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ 
+            matrix.flavor }}-arm64-rootfs
+          path: ./build/
 
       - name: Install dependencies
         shell: bash
@@ -137,13 +141,16 @@ jobs:
 
       - name: Build
         shell: bash
-        run: sudo ./build.sh --board=${{ matrix.board }} --suite=${{ matrix.suite }} --flavor=${{ matrix.flavor }} --launchpad
+        run: sudo ./build.sh --board=${{ matrix.board }} --suite=${{ 
+          matrix.suite }} --flavor=${{ matrix.flavor }} --launchpad
 
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-          name: ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}
-          path: ./images/ubuntu-*-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}.*
+          name: ubuntu-${{ steps.vars.outputs.suite_version }}-preinstalled-${{ 
+            matrix.flavor }}-arm64-${{ matrix.board }}
+          path: ./images/ubuntu-*-preinstalled-${{ matrix.flavor }}-arm64-${{ 
+            matrix.board }}.*
           if-no-files-found: error
 
       - name: Clean cache

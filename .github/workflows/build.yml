@@ -1,22 +1,22 @@
 name: Build
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: null
 
 run-name: Build
 
 jobs:
   rootfs:
-    runs-on: ubuntu-latest
-    name: Build rootfs 
+    runs-on: puzl-ubuntu-latest
+    name: Build rootfs
     strategy:
-        matrix:
-          flavor:
-            - desktop
-            - server
-          suite:
-            - jammy
-            - noble
+      matrix:
+        flavor:
+          - desktop
+          - server
+        suite:
+          - jammy
+          - noble
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -48,23 +48,27 @@ jobs:
 
       - name: Build
         shell: bash
-        run: sudo ./build.sh --suite=${{ matrix.suite }} --flavor=${{ matrix.flavor }} --rootfs-only
+        run: sudo ./build.sh --suite=${{ matrix.suite }} --flavor=${{ 
+          matrix.flavor }} --rootfs-only
 
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-            name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
-            path: ./build/ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64.rootfs.tar.xz
-            if-no-files-found: error
+          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite ==
+            'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
+          path: ./build/ubuntu-${{ matrix.suite == 'jammy' && '22.04' || 
+            matrix.suite == 'noble' && '24.04' }}-preinstalled-${{ matrix.flavor
+            }}-arm64.rootfs.tar.xz
+          if-no-files-found: error
 
   kernel:
-    runs-on: ubuntu-latest
-    name: Build kernel 
+    runs-on: puzl-ubuntu-latest
+    name: Build kernel
     strategy:
-        matrix:
-          suite:
-            - jammy
-            - noble
+      matrix:
+        suite:
+          - jammy
+          - noble
     steps:
       - name: Get more disk space
         uses: jlumbroso/free-disk-space@main
@@ -101,14 +105,15 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-            name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || matrix.suite == 'noble' && '6.1' }}
-            path: ./build/linux-*.deb
-            if-no-files-found: error
+          name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || 
+            matrix.suite == 'noble' && '6.1' }}
+          path: ./build/linux-*.deb
+          if-no-files-found: error
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     needs: [rootfs, kernel]
-    name: Build image 
+    name: Build image
 
     strategy:
       matrix:
@@ -186,24 +191,30 @@ jobs:
       - name: Checkout rootfs
         uses: actions/download-artifact@v4.1.2
         with:
-            name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
-            path: ./build/
+          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite ==
+            'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64-rootfs
+          path: ./build/
 
       - name: Checkout kernel
         uses: actions/download-artifact@v4.1.2
         with:
-            name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || matrix.suite == 'noble' && '6.1' }}
-            path: ./build/
+          name: linux-rockchip-${{ matrix.suite == 'jammy' && '5.10' || 
+            matrix.suite == 'noble' && '6.1' }}
+          path: ./build/
 
       - name: Build
         shell: bash
-        run: sudo ./build.sh --board=${{ matrix.board }} --suite=${{ matrix.suite }} --flavor=${{ matrix.flavor }}
+        run: sudo ./build.sh --board=${{ matrix.board }} --suite=${{ 
+          matrix.suite }} --flavor=${{ matrix.flavor }}
 
       - name: Upload
         uses: actions/upload-artifact@v4.3.3
         with:
-          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite == 'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}
-          path: ./images/ubuntu-*-preinstalled-${{ matrix.flavor }}-arm64-${{ matrix.board }}.*
+          name: ubuntu-${{ matrix.suite == 'jammy' && '22.04' || matrix.suite ==
+            'noble' && '24.04' }}-preinstalled-${{ matrix.flavor }}-arm64-${{ 
+            matrix.board }}
+          path: ./images/ubuntu-*-preinstalled-${{ matrix.flavor }}-arm64-${{ 
+            matrix.board }}.*
           if-no-files-found: error
 
       - name: Clean cache
